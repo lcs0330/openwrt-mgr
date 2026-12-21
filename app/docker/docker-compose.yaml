@@ -1,6 +1,6 @@
 services:
   openwrt-mgr:
-    image: ghcr.io/lcs0330/openwrt-mgr:1.1.0
+    image: ghcr.io/lcs0330/openwrt-mgr:1.1.1
     container_name: ${TRIM_APPNAME}-openwrt-mgr
     network_mode: host
     restart: unless-stopped

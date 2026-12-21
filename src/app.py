@@ -9,7 +9,7 @@ from core import db
 from core.config import DATA_DIR, PORT
 from api import actions, backup, devices, monitor, terminal
 
-app = FastAPI(title="OpenWrt Manager", version="1.1.0")
+app = FastAPI(title="OpenWrt Manager", version="1.1.1")
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 
@@ -27,7 +27,7 @@ def on_startup() -> None:
 
 @app.get("/api/health")
 def health() -> JSONResponse:
-    return JSONResponse({"ok": True, "service": "openwrt-mgr", "version": "1.1.0"})
+    return JSONResponse({"ok": True, "service": "openwrt-mgr", "version": "1.1.1"})
 
 
 @app.get("/")

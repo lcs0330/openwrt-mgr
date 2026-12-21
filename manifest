@@ -1,5 +1,5 @@
 appname = openwrt-mgr
-version = 1.1.0
+version = 1.1.1
 display_name = OpenWrt 管理器
 desc = 在飞牛 NAS 上集中管理局域网内的 OpenWrt 路由器。支持设备自动发现、状态监控、批量快捷操作、Web SSH 终端与配置备份恢复。
 source = thirdparty
@@ -13,4 +13,4 @@ desktop_applaunchname = openwrt-mgr.main
 disable_authorization_path = true
 maintainer = lcs0330
 maintainer_url = https://github.com/lcs0330/openwrt-mgr
-changelog = 1.1.0 通信层改为 ubus HTTP gateway 优先（兼容 OpenWrt 25.12 最新版），保留老 RPC 自动回落。1.0.0 首个版本：局域网设备发现、状态监控、快捷操作、批量管理、Web SSH 终端、配置备份与恢复。
+changelog = 1.1.1 修复镜像构建：移除需 gcc 编译的 netifaces 依赖，改用纯标准库推断网段。1.1.0 通信层改为 ubus HTTP gateway 优先（兼容 OpenWrt 25.12 最新版），保留老 RPC 自动回落。1.0.0 首个版本：局域网设备发现、状态监控、快捷操作、批量管理、Web SSH 终端、配置备份与恢复。

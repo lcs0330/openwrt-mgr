@@ -56,10 +56,10 @@ openwrt-mgr/
 ### 方式一：GitHub Actions 全托管（推荐）
 
 1. Fork 本仓库到你的 GitHub 账号。
-2. 镜像地址已预置为 `ghcr.io/lcs0330/openwrt-mgr:1.1.0`。仓库名需与 GitHub 实际仓库一致（当前按 `openwrt-mgr` 命名，CI 用 `${{ github.repository }}` 自动取，无需手改）。
+2. 镜像地址已预置为 `ghcr.io/lcs0330/openwrt-mgr:1.1.1`。仓库名需与 GitHub 实际仓库一致（当前按 `openwrt-mgr` 命名，CI 用 `${{ github.repository }}` 自动取，无需手改）。
 3. 打 tag 触发流水线：
    ```bash
-   git tag v1.1.0 && git push origin v1.1.0
+   git tag v1.1.1 && git push origin v1.1.1
    ```
 4. 流水线自动完成：
    - buildx 构建 `linux/amd64` + `linux/arm64` 镜像推送到 GHCR
@@ -73,7 +73,7 @@ openwrt-mgr/
 ```bash
 # 1) 构建并推送镜像（需 docker buildx）
 docker buildx build --platform linux/amd64,linux/arm64 \
-  -t ghcr.io/lcs0330/openwrt-mgr:1.1.0 --push .
+  -t ghcr.io/lcs0330/openwrt-mgr:1.1.1 --push .
 
 # 2) 修改 compose 镜像地址后打包
 FNPACK_BIN=/path/to/fnpack-1.2.1-linux-amd64 ./scripts/build-fpk.sh 1.0.0

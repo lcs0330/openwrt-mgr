@@ -16,20 +16,51 @@ from .config import SCAN_TIMEOUT, SCAN_WORKERS
 COMMON_PORTS = (80, 443, 8080)
 
 
-def _local_subnets() -> List[str]:
-    """Best-effort detection of private LANs from local interfaces."""
-    subnets = set()
+def _mask_to_prefix(mask_hex: str) -> int:
+    """Convert /proc/net/route netmask (little-endian hex) to prefix length."""
     try:
-        import netifaces  # type: ignore
-        for iface in netifaces.interfaces():
-            for addr in netifaces.ifaddresses(iface).get(netifaces.AF_INET, []):
-                ip = addr.get("addr", "")
-                mask = addr.get("netmask", "")
-                if ip.startswith(("192.168.", "10.", "172.")) and mask:
-                    net = ipaddress.IPv4Network(f"{ip}/{mask}", strict=False)
-                    subnets.add(str(net))
-    except ImportError:
+        mask = int(mask_hex, 16)
+        # Kernel stores the netmask in host byte order; byteswap to network order.
+        mask = socket.ntohl(mask & 0xFFFFFFFF)
+        return int(mask).bit_count()
+    except (ValueError, TypeError):
+        return 24
+
+
+def _local_subnets() -> List[str]:
+    """Best-effort detection of private LANs, pure stdlib (no netifaces/gcc)."""
+    subnets = set()
+
+    # Preferred: parse the kernel routing table (always present in a container).
+    try:
+        with open("/proc/net/route", "r", encoding="utf-8") as f:
+            next(f, None)  # header
+            for line in f:
+                parts = line.split()
+                if len(parts) < 4 or parts[1] == "00000000":
+                    continue  # skip default routes
+                # /proc/net/route stores address little-endian in hex.
+                addr = socket.inet_ntoa(bytes.fromhex(parts[1])[::-1])
+                prefix = _mask_to_prefix(parts[7])
+                if addr.startswith(("192.168.", "10.", "172.")):
+                    subnets.add(str(ipaddress.IPv4Network(
+                        f"{addr}/{prefix}", strict=False)))
+    except (OSError, ValueError):
         pass
+
+    # Fallback: derive local IP via a UDP socket (no packets actually sent).
+    if not subnets:
+        try:
+            s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+            s.connect(("192.168.1.1", 80))
+            local_ip = s.getsockname()[0]
+            s.close()
+            if local_ip.startswith(("192.168.", "10.", "172.")):
+                subnets.add(str(ipaddress.IPv4Network(
+                    f"{local_ip}/24", strict=False)))
+        except OSError:
+            pass
+
     if not subnets:
         subnets.add("192.168.1.0/24")
     return sorted(subnets)
