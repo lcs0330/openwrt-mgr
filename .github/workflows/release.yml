@@ -1,0 +1,130 @@
+name: Build and Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to build (e.g. 1.0.0)'
+        required: true
+        default: '1.0.0'
+
+permissions:
+  contents: write
+  packages: write
+
+env:
+  APP_NAME: openwrt-mgr
+  REGISTRY: ghcr.io
+
+jobs:
+  build-image:
+    name: Build multi-arch image
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Resolve version
+        id: meta
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            V="${{ github.event.inputs.version }}"
+          else
+            V="${GITHUB_REF_NAME#v}"
+          fi
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          echo "Resolved version: $V"
+
+      - name: Align versions in manifest and compose
+        run: |
+          V="${{ steps.meta.outputs.version }}"
+          python3 scripts/sync-version.py "$V"
+
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Login to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: |
+            ${{ env.REGISTRY }}/${{ github.repository }}:${{ steps.meta.outputs.version }}
+            ${{ env.REGISTRY }}/${{ github.repository }}:latest
+
+      - name: Upload aligned package dir
+        uses: actions/upload-artifact@v4
+        with:
+          name: fpk-source
+          path: |
+            manifest
+            ICON.PNG
+            ICON_256.PNG
+            config/
+            cmd/
+            wizard/
+            app/
+          retention-days: 1
+
+  build-fpk:
+    name: Build FPK (fnpack 1.2.1, unsigned)
+    needs: build-image
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: fpk-source
+          path: fpk-build
+
+      - name: Align version in FPK source
+        run: |
+          python3 scripts/sync-version.py "${{ needs.build-image.outputs.version }}" --dir fpk-build
+          chmod +x fpk-build/cmd/*
+
+      - name: Download fnpack 1.2.1 (unsigned)
+        run: |
+          curl -fsSL -o fnpack \
+            "https://static2.fnnas.com/fnpack/fnpack-1.2.1-linux-amd64"
+          chmod +x fnpack
+          ./fnpack --help | head -20
+
+      - name: Build FPK
+        working-directory: fpk-build
+        run: |
+          ../fnpack build
+          ls -lh ./*.fpk
+
+      - name: Rename FPK
+        run: |
+          V="${{ needs.build-image.outputs.version }}"
+          mv fpk-build/*.fpk "openwrt-mgr-${V}.fpk"
+          ls -lh ./*.fpk
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          files: |
+            openwrt-mgr-${{ needs.build-image.outputs.version }}.fpk
+          generate_release_notes: true
+          body: |
+            ## OpenWrt 管理器 ${{ needs.build-image.outputs.version }}
+
+            飞牛 fnOS 应用包（Docker 形态，amd64/arm64 多架构镜像）。
+
+            镜像：`${{ env.REGISTRY }}/${{ github.repository }}:${{ needs.build-image.outputs.version }}`
+
+            安装：应用中心手动安装 `.fpk`，安装后填写路由器地址与 LuCI 凭据。

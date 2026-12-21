@@ -1,0 +1,13 @@
+.git
+.github
+__pycache__
+*.pyc
+*.pyo
+*.db
+*.db-wal
+*.db-shm
+.secret.key
+fpk-dist
+*.fpk
+scripts
+README.md

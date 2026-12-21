@@ -1,0 +1,7 @@
+{
+  "docker-project": {
+    "projects": [
+      { "name": "openwrt-mgr", "path": "docker" }
+    ]
+  }
+}

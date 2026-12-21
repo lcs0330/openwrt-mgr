@@ -1,0 +1,24 @@
+# FPK build artifacts
+*.fpk
+fpk-build/
+_tmptest/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Local data
+*.db
+*.db-wal
+*.db-shm
+.secret.key
+data/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# smoke test artifacts
+*.log
+*.pid

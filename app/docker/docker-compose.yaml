@@ -1,0 +1,12 @@
+services:
+  openwrt-mgr:
+    image: ghcr.io/lcs0330/openwrt-mgr:1.1.0
+    container_name: ${TRIM_APPNAME}-openwrt-mgr
+    network_mode: host
+    restart: unless-stopped
+    volumes:
+      - ${TRIM_PKGVAR}/data:/app/data
+    environment:
+      APP_DATA_DIR: /app/data
+      APP_PORT: "18080"
+      TZ: Asia/Shanghai

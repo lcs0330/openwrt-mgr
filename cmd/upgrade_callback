@@ -1,0 +1,8 @@
+#!/bin/bash
+# 升级后钩子：确保数据目录存在且属主正确（升级保留 TRIM_PKGVAR）。
+set -u
+if [ -n "${TRIM_PKGVAR:-}" ]; then
+  mkdir -p "${TRIM_PKGVAR}/data"
+  chown -R "${TRIM_USERNAME:-openwrt-mgr}:${TRIM_GROUPNAME:-openwrt-mgr}" "${TRIM_PKGVAR}/data" 2>/dev/null || true
+fi
+exit 0

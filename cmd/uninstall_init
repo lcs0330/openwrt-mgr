@@ -1,0 +1,3 @@
+#!/bin/bash
+# 卸载前钩子：Docker 应用由 fnOS 托管，无需预处理。
+exit 0

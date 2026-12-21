@@ -1,0 +1,28 @@
+#!/bin/bash
+# 生命周期入口。Docker 应用：fnOS 按 docker-project 托管容器启停，
+# start/stop 直接返回成功，status 通过端口探测判断可用性。
+set -u
+
+PORT="${TRIM_SERVICE_PORT:-18080}"
+
+port_open() {
+  (echo > "/dev/tcp/127.0.0.1/${PORT}") >/dev/null 2>&1
+}
+
+case "${1:-}" in
+  start)
+    exit 0
+    ;;
+  stop)
+    exit 0
+    ;;
+  status)
+    if port_open; then
+      exit 0
+    fi
+    exit 3
+    ;;
+  *)
+    exit 1
+    ;;
+esac

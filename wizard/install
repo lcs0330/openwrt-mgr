@@ -1,0 +1,13 @@
+[
+  {
+    "stepTitle": "OpenWrt 管理器",
+    "items": [
+      {
+        "type": "tips",
+        "field": "wizard_tips",
+        "label": "使用说明",
+        "helpText": "安装后请在浏览器中打开本应用，添加局域网内 OpenWrt 路由器的地址与 LuCI 账号。路由器需开启 HTTP(LuCI) 访问；Web 终端功能另需开启 SSH。凭据以加密方式保存在本地。"
+      }
+    ]
+  }
+]

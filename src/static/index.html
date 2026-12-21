@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OpenWrt 管理器</title>
+<link rel="stylesheet" href="/static/css/app.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <img src="/static/img/mark.svg" alt="" class="brand-mark">
+    <span class="brand-name">OpenWrt 管理器</span>
+    <span class="brand-sub">局域网路由管理</span>
+  </div>
+  <div class="topbar-actions">
+    <button id="btn-scan" class="btn btn-quiet">扫描局域网</button>
+    <button id="btn-add" class="btn btn-primary">添加设备</button>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="summary" id="summary">
+    <div class="stat"><span class="stat-num" id="stat-total">0</span><span class="stat-label">设备总数</span></div>
+    <div class="stat"><span class="stat-num" id="stat-online">0</span><span class="stat-label">在线</span></div>
+    <div class="stat"><span class="stat-num" id="stat-offline">0</span><span class="stat-label">离线</span></div>
+    <div class="stat stat-right">
+      <button id="btn-refresh-all" class="btn btn-quiet">刷新状态</button>
+    </div>
+  </section>
+
+  <section class="batchbar" id="batchbar" hidden>
+    <span id="batch-count">已选 0 台</span>
+    <button class="btn btn-quiet" data-batch="wifi_on">开启 WiFi</button>
+    <button class="btn btn-quiet" data-batch="wifi_off">关闭 WiFi</button>
+    <button class="btn btn-quiet" data-batch="restart_network">重启网络</button>
+    <button class="btn btn-danger" data-batch="reboot">重启设备</button>
+    <button class="btn btn-quiet" id="btn-batch-clear">取消选择</button>
+  </section>
+
+  <section id="device-list" class="device-grid"></section>
+
+  <section id="empty" class="empty" hidden>
+    <div class="empty-mark">○</div>
+    <h2>还没有设备</h2>
+    <p>点击「扫描局域网」自动发现 OpenWrt 路由器，或手动添加设备。</p>
+    <button class="btn btn-primary" id="btn-add-empty">添加第一台设备</button>
+  </section>
+</main>
+
+<!-- device drawer -->
+<div class="drawer-backdrop" id="drawer-backdrop" hidden></div>
+<aside class="drawer" id="drawer" hidden>
+  <div class="drawer-head">
+    <div>
+      <h2 id="drawer-title">设备</h2>
+      <span class="drawer-host" id="drawer-host"></span>
+    </div>
+    <button class="icon-btn" id="drawer-close" aria-label="关闭">×</button>
+  </div>
+  <nav class="tabs">
+    <button class="tab active" data-tab="overview">概览</button>
+    <button class="tab" data-tab="terminal">终端</button>
+    <button class="tab" data-tab="backup">配置备份</button>
+    <button class="tab" data-tab="settings">设置</button>
+  </nav>
+  <div class="tab-panels">
+    <div class="panel active" id="panel-overview"></div>
+    <div class="panel" id="panel-terminal">
+      <div class="terminal-toolbar">
+        <span class="terminal-hint">SSH 终端 · 按 Ctrl+L 清屏</span>
+        <button class="btn btn-quiet" id="btn-term-clear">清屏</button>
+      </div>
+      <div id="terminal" class="terminal"></div>
+      <div class="terminal-input-wrap">
+        <span class="prompt">$</span>
+        <input id="terminal-input" autocomplete="off" spellcheck="false" placeholder="连接后输入命令…">
+      </div>
+    </div>
+    <div class="panel" id="panel-backup">
+      <div class="panel-section">
+        <h3>导出配置</h3>
+        <p class="muted">从路由器读取当前 UCI 配置，保存为 JSON 文件到本机。</p>
+        <button class="btn btn-primary" id="btn-export">导出配置</button>
+      </div>
+      <div class="panel-section">
+        <h3>恢复配置</h3>
+        <p class="muted">选择此前导出的 JSON 文件，恢复配置。恢复后建议重启路由器。</p>
+        <input type="file" id="import-file" accept="application/json">
+        <button class="btn btn-quiet" id="btn-import">恢复配置</button>
+      </div>
+      <pre id="backup-result" class="result-box" hidden></pre>
+    </div>
+    <div class="panel" id="panel-settings">
+      <form id="edit-form" class="form">
+        <label>名称<input name="name" required></label>
+        <label>地址<input name="host" required></label>
+        <label>HTTP 端口<input name="port" type="number" min="1" max="65535"></label>
+        <label>用户名<input name="username"></label>
+        <label>密码<input name="password" type="password" placeholder="留空表示不修改"></label>
+        <label>SSH 端口<input name="ssh_port" type="number" min="1" max="65535"></label>
+        <label class="check"><input name="use_https" type="checkbox"> 使用 HTTPS</label>
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary">保存</button>
+          <button type="button" class="btn btn-danger" id="btn-delete">删除设备</button>
+        </div>
+        <p id="edit-msg" class="msg"></p>
+      </form>
+    </div>
+  </div>
+</aside>
+
+<!-- add device modal -->
+<div class="modal-backdrop" id="modal-backdrop" hidden></div>
+<div class="modal" id="add-modal" hidden>
+  <div class="modal-head">
+    <h2>添加设备</h2>
+    <button class="icon-btn" id="modal-close" aria-label="关闭">×</button>
+  </div>
+  <form id="add-form" class="form">
+    <label>名称<input name="name" required placeholder="例如：客厅路由器"></label>
+    <label>地址<input name="host" required placeholder="192.168.1.1"></label>
+    <label>HTTP 端口<input name="port" type="number" value="80"></label>
+    <label>用户名<input name="username" value="root"></label>
+    <label>密码<input name="password" type="password"></label>
+    <label>SSH 端口<input name="ssh_port" type="number" value="22"></label>
+    <label class="check"><input name="use_https" type="checkbox"> 使用 HTTPS</label>
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">添加</button>
+      <button type="button" class="btn btn-quiet" id="add-cancel">取消</button>
+    </div>
+    <p id="add-msg" class="msg"></p>
+  </form>
+</div>
+
+<!-- scan modal -->
+<div class="modal" id="scan-modal" hidden>
+  <div class="modal-head">
+    <h2>扫描局域网</h2>
+    <button class="icon-btn" id="scan-close" aria-label="关闭">×</button>
+  </div>
+  <div class="scan-body">
+    <label>网段（CIDR）<input id="scan-subnet" placeholder="192.168.1.0/24"></label>
+    <p class="muted">扫描将探测该网段内开放 LuCI 服务的主机。建议使用 /24 网段。</p>
+    <button class="btn btn-primary" id="scan-run">开始扫描</button>
+    <div id="scan-progress" class="scan-progress" hidden></div>
+    <div id="scan-results" class="scan-results"></div>
+  </div>
+</div>
+
+<div id="toast" class="toast" hidden></div>
+
+<script src="/static/js/app.js"></script>
+</body>
+</html>
